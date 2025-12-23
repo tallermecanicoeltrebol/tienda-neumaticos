@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neumáticos & Servicios Pro</title>
+    <style>
+        :root {
+            --primario: #1a252f;
+            --acento: #e74c3c;
+            --whatsapp: #25d366;
+            --fondo: #f8f9fa;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; background: var(--fondo); margin: 0; padding-bottom: 80px; color: #333; }
+        
+        header { 
+            background: var(--primario); color: white; padding: 1rem 2rem; 
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .container { max-width: 1100px; margin: auto; padding: 20px; }
+
+        /* Filtros */
+        .filtros { display: flex; gap: 10px; margin-bottom: 30px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 15px rgba(0,0,0,0.05); }
+        #buscador { flex-grow: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
+        #cat { padding: 12px; border-radius: 8px; border: 1px solid #ddd; background: #fff; }
+
+        /* Grid */
+        .grid-productos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 25px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); text-align: center; transition: 0.3s; }
+        .card:hover { transform: translateY(-5px); }
+        .card h3 { margin: 15px 0 10px 0; color: var(--primario); }
+        .card .precio { font-size: 1.4rem; color: var(--acento); font-weight: bold; margin-bottom: 15px; }
+
+        /* Reserva */
+        .seccion-reserva { background: #fff; padding: 30px; border-radius: 12px; margin-top: 50px; border-top: 4px solid var(--primario); }
+        .form-reserva { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .form-reserva input, .form-reserva select, .form-reserva button { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; }
+        .form-reserva button { grid-column: span 2; background: var(--primario); color: white; cursor: pointer; border: none; font-weight: bold; }
+
+        /* Carrito Section */
+        #carrito-seccion { background: #fff; padding: 25px; margin-top: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .btn-accion { padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; width: 100%; margin-top: 10px; }
+        .btn-compra { background: var(--acento); color: white; }
+        .btn-vaciar { background: #eee; color: #666; font-size: 0.9rem; }
+
+        /* WhatsApp */
+        .btn-whatsapp {
+            position: fixed; bottom: 25px; right: 25px;
+            background: var(--whatsapp); color: white;
+            width: 65px; height: 65px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 35px; text-decoration: none;
+            box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4);
+            z-index: 1000; transition: 0.3s;
+        }
+        .btn-whatsapp:hover { transform: scale(1.1) rotate(10deg); }
+
+        @media (max-width: 600px) { .form-reserva { grid-template-columns: 1fr; } .form-reserva button { grid-column: 1; } }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Taller Neumáticos Pro</h1>
+    <div id="resumen-head">🛒 Carrito: 0</div>
+</header>
+
+<div class="container">
+    <div class="filtros">
+        <input type="text" id="buscador" placeholder="Buscar neumático o servicio..." onkeyup="filtrar()">
+        <select id="cat" onchange="filtrar()">
+            <option value="todos">Todos</option>
+            <option value="neumatico">Neumáticos</option>
+            <option value="servicio">Servicios</option>
+        </select>
+    </div>
+
+    <div class="grid-productos" id="lista"></div>
+
+    <div class="seccion-reserva">
+        <h2>📅 Agendar Cita de Taller</h2>
+        <form class="form-reserva" id="formCita">
+            <input type="text" id="nombreCita" placeholder="Nombre completo" required>
+            <input type="tel" id="telCita" placeholder="Tu WhatsApp" required>
+            <select id="servicioCita" required>
+                <option value="">Servicio requerido...</option>
+                <option value="Alineacion">Alineación y Balanceo</option>
+                <option value="Aceite">Cambio de Aceite</option>
+                <option value="Frenos">Frenos / Pastillas</option>
+            </select>
+            <input type="datetime-local" id="fechaCita" required>
+            <button type="submit">Confirmar Cita Local</button>
+        </form>
+    </div>
+
+    <div id="carrito-seccion">
+        <h3>Resumen de Compra</h3>
+        <div id="items-carrito"></div>
+        <hr>
+        <h4>Total a pagar: <span id="total-precio">$0</span></h4>
+        <button class="btn-accion btn-compra" onclick="enviarPedidoWhatsApp()">Enviar pedido por WhatsApp</button>
+        <button class="btn-accion btn-vaciar" onclick="vaciarCarrito()">Vaciar Carrito</button>
+    </div>
+</div>
+
+<a href="#" id="wa-flotante" class="btn-whatsapp" target="_blank" title="Consultar por WhatsApp">
+    💬
+</a>
+
+<script>
+    const productos = [
+        { id: 1, nombre: "Michelin Primacy 4", precio: 120, cat: "neumatico" },
+        { id: 2, nombre: "Bridgestone Turanza", precio: 110, cat: "neumatico" },
+        { id: 3, nombre: "Pirelli Scorpion", precio: 140, cat: "neumatico" },
+        { id: 4, nombre: "Cambio de Aceite Sintético", precio: 65, cat: "servicio" },
+        { id: 5, nombre: "Alineación y Balanceo", precio: 45, cat: "servicio" },
+        { id: 6, nombre: "Revisión de Frenos", precio: 30, cat: "servicio" }
+    ];
+
+    // Persistencia: Cargar carrito de localStorage
+    let carrito = JSON.parse(localStorage.getItem('mi_carrito_taller')) || [];
+
+    function filtrar() {
+        const bus = document.getElementById('buscador').value.toLowerCase();
+        const cat = document.getElementById('cat').value;
+        const filtrados = productos.filter(p => 
+            (p.nombre.toLowerCase().includes(bus)) && (cat === 'todos' || p.cat === cat)
+        );
+        renderizar(filtrados);
+    }
+
+    function renderizar(items) {
+        document.getElementById('lista').innerHTML = items.map(p => `
+            <div class="card">
+                <h3>${p.nombre}</h3>
+                <div class="precio">$${p.precio}</div>
+                <button class="btn-accion btn-compra" onclick="agregarCarrito(${p.id})">Añadir al Carrito</button>
+            </div>
+        `).join('');
+    }
+
+    function agregarCarrito(id) {
+        const p = productos.find(x => x.id === id);
+        carrito.push(p);
+        guardarYActualizar();
+    }
+
+    function vaciarCarrito() {
+        carrito = [];
+        guardarYActualizar();
+    }
+
+    function guardarYActualizar() {
+        localStorage.setItem('mi_carrito_taller', JSON.stringify(carrito));
+        
+        // Actualizar interfaz
+        const total = carrito.reduce((s, i) => s + i.precio, 0);
+        document.getElementById('total-precio').innerText = `$${total}`;
+        document.getElementById('resumen-head').innerText = `🛒 Carrito: ${carrito.length}`;
+        
+        const divItems = document.getElementById('items-carrito');
+        divItems.innerHTML = carrito.length === 0 ? "El carrito está vacío" : 
+            carrito.map(i => `<small>• ${i.nombre} ($${i.precio})</small><br>`).join('');
+
+        actualizarLinkWhatsApp();
+    }
+
+    function actualizarLinkWhatsApp() {
+        const num = "5491122334455"; // ¡CAMBIA ESTO POR TU NÚMERO!
+        let mensaje = "Hola Taller Pro! Quisiera consultar por: ";
+        
+        if(carrito.length > 0) {
+            const lista = carrito.map(i => i.nombre).join(", ");
+            mensaje = `Hola! Quiero comprar: ${lista}. Total: $${document.getElementById('total-precio').innerText}`;
+        }
+        
+        document.getElementById('wa-flotante').href = `https://wa.me/${num}?text=${encodeURIComponent(mensaje)}`;
+    }
+
+    function enviarPedidoWhatsApp() {
+        if(carrito.length === 0) return alert("Agrega productos primero");
+        window.open(document.getElementById('wa-flotante').href, '_blank');
+    }
+
+    document.getElementById('formCita').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const nom = document.getElementById('nombreCita').value;
+        const serv = document.getElementById('servicioCita').value;
+        alert(`¡Gracias ${nom}! Tu cita para ${serv} ha sido registrada. Te contactaremos por WhatsApp.`);
+        this.reset();
+    });
+
+    // Inicio
+    renderizar(productos);
+    guardarYActualizar();
+</script>
+
+</body>
+</html>
